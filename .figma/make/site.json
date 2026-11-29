@@ -1,0 +1,15 @@
+{
+  "title": "Bol Khata — Voice-First Credit Ledger",
+  "description": "Bol Khata is a voice-first credit ledger (udhaar khata) for Indian shopkeepers. Record sales and payments by speaking in Hindi, Kannada or Hinglish, and track who owes you what.",
+  "language": "en",
+  "robots": {
+    "index": true
+  },
+  "icons": {
+    "icon": "/favicon.png"
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

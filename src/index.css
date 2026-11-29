@@ -1,0 +1,109 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #1B1F3B;
+  --color-ink-2: #2A3060;
+  --color-paper: #FBF6EC;
+  --color-white: #FFFFFF;
+  --color-gold: #E8A317;
+  --color-gold-soft: #FDF2D6;
+  --color-chili: #C8553D;
+  --color-chili-soft: #FCECE8;
+  --color-green: #2E7D5B;
+  --color-green-soft: #E5F3EC;
+  --color-mist: #E6DDCB;
+  --color-paper-dark: #F3EAD8;
+  --color-text-muted: #5B5F7A;
+
+  --font-sans: 'DM Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
+
+  --shadow-card: 0 2px 8px rgba(27, 31, 59, 0.08);
+  --shadow-elevated: 0 8px 24px rgba(27, 31, 59, 0.14);
+  --shadow-sheet: 0 -8px 32px rgba(27, 31, 59, 0.16);
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-text-size='large'] {
+    font-size: 18px;
+  }
+
+  html[data-text-size='xl'] {
+    font-size: 20px;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-money {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes valueHighlightFade {
+  0% {
+    background-color: rgba(232, 163, 23, 0.36);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes micPulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  75% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-value-flash {
+  animation: valueHighlightFade 900ms ease-out forwards;
+  border-radius: 6px;
+}
+
+.animate-mic-ring {
+  animation: micPulseRing 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 200ms ease-out forwards;
+}

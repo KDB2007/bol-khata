@@ -1,0 +1,100 @@
+# Bol Khata — बोल खाता
+
+Voice-first credit ledger (udhaar khata) for Indian shopkeepers. This is v2:
+v1's full feature set on an improved React 19 / Vite 8 / Tailwind 4 UI, with a
+deployable Express backend and the Ghost Pepper-inspired speech-to-text stack.
+
+## Run
+
+### Docker (recommended for judges — one command, no keys or .env needed)
+
+```bash
+docker compose up --build
+# open http://localhost:3000
+```
+
+The container builds the SPA and the Express API, then serves both from a
+single process on port `3000`. `docker compose down` stops it. No API keys,
+`.env` file or local Python services are required to start: the app opens on
+the landing screen immediately, typed commands work offline, and the mic shows
+a clear "key/service not set" state when speech services are unavailable.
+
+### Local development
+
+```bash
+pnpm install
+cp .env.example .env       # optional; defaults are 100% local, no key needed
+pnpm dev                   # Express on :3000, Vite preview on $PORT (8443)
+```
+
+Production (Express serves the built SPA and `/api` on one port):
+
+```bash
+pnpm build
+pnpm start                 # API_PORT or PORT, default 3000
+```
+
+Checks: `pnpm typecheck`, `pnpm smoke`, `BAKEOFF_PROVIDERS=local pnpm bakeoff`.
+
+## Speech-to-text (Ghost Pepper-style stack)
+
+The browser captures microphone audio with an AudioWorklet, downsamples it to
+16 kHz mono WAV and posts it to `/api/stt`. The server forwards it to either the
+local faster-whisper service or OpenRouter. Language is **auto-detected per clip**,
+so Hindi, Kannada and Hinglish work regardless of the UI language; the Whisper
+prompt carries a bilingual vocabulary and a language-preservation hint. The
+default local model is `small` (good Hindi/Kannada accuracy); `base` is faster
+but weaker on Kannada. Before the transcript reaches the parser it is sanitized
+deterministically (Whisper artefact tags, `<think>` blocks, filler phrases, long
+repetitions and RMS/duration gates). No model may rewrite an amount or a name.
+
+Customer names plus learned name corrections are sent as a 200-character
+vocabulary hint with the Ghost Pepper language-preservation instruction
+("Preserve original language; do not translate to English."). Corrections of the
+form "Ramesh nahi, Rakesh" are learned only when the corrected spelling resolves
+exactly to a known customer and the misheard spelling matches nobody; the
+mishearing is attached as an alias and corrected names are prioritised in the
+next hint. Amounts, quantities and item words are never learned.
+
+Browser Web Speech capture has been removed entirely — the local Whisper model
+is the only speech-to-text path. If the model or API server is unreachable, the
+mic reports that clearly and typed commands remain available. The active engine
+and the last transcription latency are shown in the voice bar and in Settings.
+
+### Local services (zero credit, on-device)
+
+```bash
+# Speech-to-text — faster-whisper, port 8001
+python3 -m venv server/local-stt/.venv
+source server/local-stt/.venv/bin/activate
+pip install -r server/local-stt/requirements.txt
+uvicorn app:app --app-dir server/local-stt --port 8001
+
+# Intent extractor — Qwen GGUF via llama.cpp, port 8002 (optional)
+python3 -m venv server/local-llm/.venv
+source server/local-llm/.venv/bin/activate
+pip install -r server/local-llm/requirements.txt
+uvicorn app:app --app-dir server/local-llm --port 8002
+```
+
+`GET /api/health` reports `llm` and `stt` status. The rule parser runs every
+acceptance flow offline; turning **Fast mode** off enables the optional
+`/api/extract` LLM path with silent fallback on timeout/invalid/low-confidence
+results. Cloud STT/LLM via OpenRouter is opt-in through `.env`; keys stay server
+side and are never logged. Microphone capture needs HTTPS or localhost.
+
+## What's included
+
+- Dashboard KPIs, FIFO aging buckets, top dues, daily brief, 7/30-day charts,
+  item-frequency report and overdue reminders with draft WhatsApp/UPI links.
+- Voice commands for sales (credit/cash/part-payment), payments, full-balance
+  settlement, write-offs, corrections, undo, balance/history/period queries,
+  customer creation, phone/language edits, reminders and navigation.
+- Confirmation cards with disambiguation, amount/customer prompts, overdue,
+  duplicate and overpayment warning gates, auto re-listen after questions,
+  repeat, help, stop and language switching.
+- Per-profile ledger isolation, JSON/CSV backups with ledger verification,
+  typed-command fallback, developer trace panel, PWA shell and offline rules.
+
+See `plans/bol-khata-prototype.md` for the original v2 design notes and
+`fixtures/audio/README.md` for the STT bake-off fixture format.
