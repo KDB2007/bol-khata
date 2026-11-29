@@ -36,6 +36,25 @@ pnpm start                 # API_PORT or PORT, default 3000
 
 Checks: `pnpm typecheck`, `pnpm smoke`, `BAKEOFF_PROVIDERS=local pnpm bakeoff`.
 
+## Keys not set (read this first)
+
+Nothing secret is committed, and no key is needed to start. `OPENROUTER_API_KEY`
+is empty, `.env` is git-ignored, and only `.env.example` is tracked. Model
+weights and Python virtualenvs are git-ignored too. A fresh clone or
+`docker compose up` therefore starts in **offline mode**:
+
+- the landing screen and the full ledger render normally on port 3000 — no
+  default server page, no crash;
+- typed commands and the offline rule parser work end to end;
+- `/api/health` reports `stt: "disabled"` when no local speech service is running;
+- the mic stays tappable by design, but a transcription with no service behind it
+  reports an error, and after two failures the typed-command box appears
+  automatically. The voice bar shows the active engine (`Server (local)`).
+
+This is the intended "key not set / service not set" state required by the
+submission rules. To see speech-to-text actually work, repeat the setup below —
+this is exactly what we did while building and testing the prototype.
+
 ## Speech-to-text (Ghost Pepper-style stack)
 
 The browser captures microphone audio with an AudioWorklet, downsamples it to
@@ -82,6 +101,36 @@ acceptance flow offline; turning **Fast mode** off enables the optional
 `/api/extract` LLM path with silent fallback on timeout/invalid/low-confidence
 results. Cloud STT/LLM via OpenRouter is opt-in through `.env`; keys stay server
 side and are never logged. Microphone capture needs HTTPS or localhost.
+
+### How we got speech-to-text working (what we actually did)
+
+1. **Own capture pipeline, no browser dictation.** `src/voice/speechCapture.ts`
+   and `src/lib/audio/*` use an AudioWorklet to record, downsample to 16 kHz mono
+   and encode WAV, then POST it to `/api/stt`. Web Speech was deliberately
+   removed so there is a single, predictable capture path.
+2. **Local Whisper server, zero credit.** In `server/local-stt/` we created a
+   Python venv from `requirements.txt` (`fastapi`, `uvicorn`, `faster-whisper`,
+   `python-multipart`) and started `app.py` on port 8001 with
+   `WHISPER_MODEL=small`, CPU/int8. faster-whisper downloads the model weights
+   from Hugging Face on first launch and caches them locally. The venv and the
+   weight cache are **not** in the repo, so a fresh clone must repeat this step;
+   until then `/api/health` reports `stt: "disabled"` as documented above.
+3. **Ghost Pepper-style prompt layer.** A 200-character hint carries customer
+   names, learned name corrections and domain words (udhaar, baaki, kilo, ...)
+   plus "preserve original language; do not translate to English". Language is
+   auto-detected per clip, so Hindi, Kannada and Hinglish work regardless of the
+   UI language.
+4. **Deterministic cleanup before parsing.** Whisper artefact tags, `<think>`
+   blocks, filler phrases and long repetitions are stripped in `src/lib/*`, with
+   RMS/duration gates. No model may rewrite an amount or a name — all money math
+   stays in the rule engine.
+5. **Verified offline.** `pnpm smoke`, `pnpm typecheck` and
+   `BAKEOFF_PROVIDERS=local pnpm bakeoff` against the `fixtures/audio/` clips;
+   the voice bar shows the engine and last transcription latency during a demo.
+6. **Cloud path, optional and not used here.** Set `STT_PROVIDER=openrouter` and
+   a real `OPENROUTER_API_KEY` in a local `.env` to skip the Python service
+   entirely. That needs a key and credit; no key is present in this repo, and
+   keys stay server-side and are never logged.
 
 ## What's included
 
