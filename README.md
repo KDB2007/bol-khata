@@ -4,6 +4,8 @@ Voice-first credit ledger (udhaar khata) for Indian shopkeepers. This is v2:
 v1's full feature set on an improved React 19 / Vite 8 / Tailwind 4 UI, with a
 deployable Express backend and the Ghost Pepper-inspired speech-to-text stack.
 
+![Bol Khata dashboard showing outstanding dues, overdue reminders and the voice assistant](docs/dashboard.png)
+
 ## Run
 
 ### Docker (recommended for judges — one command, no keys or .env needed)
@@ -24,7 +26,7 @@ a clear "key/service not set" state when speech services are unavailable.
 ```bash
 pnpm install
 cp .env.example .env       # optional; defaults are 100% local, no key needed
-pnpm dev                   # Express on :3000, Vite preview on $PORT (8443)
+pnpm dev                   # Express on :3000, Vite dev server on $PORT (8443)
 ```
 
 Production (Express serves the built SPA and `/api` on one port):
@@ -34,7 +36,8 @@ pnpm build
 pnpm start                 # API_PORT or PORT, default 3000
 ```
 
-Checks: `pnpm typecheck`, `pnpm smoke`, `BAKEOFF_PROVIDERS=local pnpm bakeoff`.
+Checks: `pnpm typecheck`, `pnpm smoke`. The STT bake-off needs recorded clips
+(see `fixtures/audio/README.md`) before `BAKEOFF_PROVIDERS=local pnpm bakeoff`.
 
 ## Keys not set (read this first)
 
@@ -124,9 +127,10 @@ side and are never logged. Microphone capture needs HTTPS or localhost.
    blocks, filler phrases and long repetitions are stripped in `src/lib/*`, with
    RMS/duration gates. No model may rewrite an amount or a name — all money math
    stays in the rule engine.
-5. **Verified offline.** `pnpm smoke`, `pnpm typecheck` and
-   `BAKEOFF_PROVIDERS=local pnpm bakeoff` against the `fixtures/audio/` clips;
-   the voice bar shows the engine and last transcription latency during a demo.
+5. **Verified offline.** `pnpm smoke` and `pnpm typecheck` run with no keys.
+   To repeat the STT bake-off, record the clips listed in
+   `fixtures/audio/README.md` and run `BAKEOFF_PROVIDERS=local pnpm bakeoff`.
+   The voice bar shows the engine and last transcription latency during a demo.
 6. **Cloud path, optional and not used here.** Set `STT_PROVIDER=openrouter` and
    a real `OPENROUTER_API_KEY` in a local `.env` to skip the Python service
    entirely. That needs a key and credit; no key is present in this repo, and
